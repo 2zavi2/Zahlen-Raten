@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abrakadabra – Zahlenraten</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at top,#25365c,#101323 65%);color:#f5f7ff;font:16px system-ui,sans-serif}.game{width:min(100%,500px);padding:32px;background:#191f34;border:1px solid #39445f;border-radius:24px;box-shadow:0 24px 80px #0005}h1{font-size:clamp(32px,8vw,46px);margin:8px 0;letter-spacing:-2px}p{color:#bbc5db;line-height:1.5}.tag{color:#a6b9ff;font-size:12px;letter-spacing:3px;font-weight:800}.stats{display:flex;gap:12px;margin:24px 0}.stat{flex:1;background:#111629;padding:14px;border-radius:14px;color:#bbc5db;font-size:13px}.stat strong{display:block;color:white;font-size:26px}.bar{display:flex;gap:5px;margin-bottom:24px}.bar span{height:8px;border-radius:8px;background:#84a1ff;flex:1}.bar span.used{background:#333b50}form{display:flex;gap:10px}input,button{font:inherit;border-radius:12px;padding:14px;border:1px solid #46516d}input{width:100%;min-width:0;background:#101526;color:white;font-size:20px}button{background:#a9bdff;color:#111629;font-weight:750;cursor:pointer;border:none}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid #d5dfff;outline-offset:3px}.message{min-height:76px;margin:18px 0 8px;font-size:19px;font-weight:650;display:flex;align-items:center}.good{color:#80e3ae}.bad{color:#ffb0a4}.history{display:flex;gap:7px;flex-wrap:wrap;min-height:32px}.chip{border:1px solid #46516d;border-radius:8px;padding:6px 10px;font-size:14px}.restart{width:100%;margin-top:24px;background:#303b58;color:#fff}.foot{text-align:center;font-size:12px;margin:22px 0 0;color:#a4aec5}@media(max-width:380px){.game{padding:20px}form{flex-direction:column}}
+</style>
+</head>
+<body>
+<main class="game">
+<div class="tag">ZAHLEN-CHALLENGE</div>
+<h1>Abrakadabra ✨</h1>
+<p>Errate die geheime Zahl zwischen <strong>1 und 100</strong>. Du hast 10 Versuche!</p>
+<div class="stats"><div class="stat">Versuche übrig<strong id="remaining">10</strong></div><div class="stat">Bestleistung<strong id="best">–</strong></div></div>
+<div class="bar" id="bar" aria-hidden="true"></div>
+<form id="form" novalidate><input id="guess" type="number" min="1" max="100" step="1" required placeholder="1–100" aria-label="Deine Zahl" autocomplete="off"><button id="submit" type="button">Raten</button></form>
+<div id="message" class="message" role="status" aria-live="polite">Welche Zahl könnte es sein?</div>
+<p>Deine bisherigen Tipps:</p><div class="history" id="history"></div>
+<button class="restart" id="restart">↻ Neues Spiel</button>
+<p class="foot">Abrakadabra · Viel Glück!</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let secret, attempts, finished, best = null;
+try { const saved = Number(localStorage.getItem('abrakadabra-best')); if (Number.isInteger(saved) && saved >= 1 && saved <= 10) best = saved; } catch(e) {}
+function update(){
+ $('remaining').textContent = 10-attempts;
+ $('best').textContent = best === null ? '–' : best;
+ $('bar').textContent = '';
+ for(let i=0;i<10;i++){const segment=document.createElement('span');if(i>=10-attempts)segment.className='used';$('bar').appendChild(segment);}
+}
+function message(text,style=''){ $('message').textContent=text; $('message').className='message '+style; }
+function start(){
+ secret=Math.floor(Math.random()*100)+1; attempts=0; finished=false;
+ $('history').textContent = ''; $('guess').disabled=false; $('submit').disabled=false; $('guess').value='';
+ message('Welche Zahl könnte es sein?');update();$('guess').focus();
+}
+function finish(){finished=true;$('guess').disabled=true;$('submit').disabled=true;$('restart').focus();}
+function guessNumber(){
+ if(finished)return;
+ const n=Number($('guess').value);
+ if(!Number.isInteger(n)||n<1||n>100){message('Bitte gib eine ganze Zahl von 1 bis 100 ein.','bad');return;}
+ attempts++;
+ const chip=document.createElement('span');chip.className='chip';chip.textContent=n+(n===secret?' ✓':n<secret?' ↑':' ↓');$('history').appendChild(chip);
+ if(n===secret){
+  const record=best===null||attempts<best;
+  if(record){best=attempts;try{localStorage.setItem('abrakadabra-best',String(best));}catch(e){}}
+  message('🎉 Richtig! '+secret+' in '+attempts+(attempts===1?' Versuch!':' Versuchen!')+(record?' Neuer Rekord!':''),'good');finish();
+ }else if(attempts===10){message('Keine Versuche mehr! Die Zahl war '+secret+'.','bad');finish();}
+ else{message(n<secret?'⬆ Die gesuchte Zahl ist größer!':'⬇ Die gesuchte Zahl ist kleiner!');$('guess').value='';$('guess').focus();}
+ update();
+}
+$('submit').addEventListener('click', guessNumber);
+$('form').addEventListener('submit', function(event){event.preventDefault();guessNumber();});
+$('guess').addEventListener('keydown', function(event){if(event.key === 'Enter'){event.preventDefault();guessNumber();}});
+$('restart').addEventListener('click',start);start();
+</script>
+</body>
+</html>
